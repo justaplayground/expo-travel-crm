@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @unique
+  fullName    String   @map("full_name")
+  phone       String?
+  agencyName  String?  @map("agency_name")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("profiles")
+}
+
+model Client {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  agentId     String   @map("agent_id")
+  fullName    String   @map("full_name")
+  email       String?
+  phone       String?
+  status      String   @default("lead")
+  tags        String[] @default([])
+  notes       String   @default("")
+  preferences Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  bookings     Booking[]
+  tasks        Task[]
+  interactions Interaction[]
+
+  @@map("clients")
+}
+
+model Destination {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  country     String
+  description String   @default("")
+  popular     Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relations
+  bookings Booking[]
+
+  @@map("destinations")
+}
+
+model Booking {
+  id                String      @id @default(auto()) @map("_id") @db.ObjectId
+  agentId           String      @map("agent_id")
+  clientId          String      @map("client_id") @db.ObjectId
+  destinationId     String?     @map("destination_id") @db.ObjectId
+  status            String      @default("inquiry")
+  bookingReference  String?     @map("booking_reference")
+  tripStartDate     DateTime?   @map("trip_start_date")
+  tripEndDate       DateTime?   @map("trip_end_date")
+  totalAmount       Float       @default(0) @map("total_amount")
+  depositAmount     Float       @default(0) @map("deposit_amount")
+  notes             String      @default("")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  destination Destination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  commissions Commission[]
+
+  @@map("bookings")
+}
+
+model Commission {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  agentId        String    @map("agent_id")
+  bookingId      String?   @map("booking_id") @db.ObjectId
+  amount         Float
+  commissionRate Float     @default(0) @map("commission_rate")
+  status         String    @default("pending")
+  expectedDate   DateTime? @map("expected_date")
+  receivedDate   DateTime? @map("received_date")
+  notes          String    @default("")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@map("commissions")
+}
+
+model Task {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  agentId     String    @map("agent_id")
+  clientId    String?   @map("client_id") @db.ObjectId
+  title       String
+  description String    @default("")
+  dueDate     DateTime? @map("due_date")
+  priority    String    @default("medium")
+  status      String    @default("pending")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  client Client? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
+}
+
+model Interaction {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  agentId         String   @map("agent_id")
+  clientId        String   @map("client_id") @db.ObjectId
+  type            String   @default("call")
+  subject         String
+  notes           String   @default("")
+  interactionDate DateTime @default(now()) @map("interaction_date")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  // Relations
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("interactions")
+}
