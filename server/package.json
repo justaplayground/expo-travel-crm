@@ -1,5 +1,5 @@
 {
-  "name": "expo-crm-server",
+  "name": "expo-travel-crm-server",
   "version": "1.0.0",
   "description": "Mock server for Travel Agent CRM",
   "main": "index.js",
